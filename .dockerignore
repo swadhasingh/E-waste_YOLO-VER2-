@@ -1,0 +1,61 @@
+# ── .dockerignore — keeps Docker image lean ──────────────────────────────────
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# Git
+.git/
+.gitignore
+
+# Logs and databases (created at runtime)
+logs/
+rag_db/
+*.db
+*.log
+
+# Development files
+.env
+.env.*
+*.md
+.DS_Store
+Thumbs.db
+
+# Jupyter
+*.ipynb
+.ipynb_checkpoints/
+
+# Large training artifacts — only include what runtime needs
+# Keep: best.pt, condition_model_final.pth (your trained weights)
+# Exclude: raw datasets, scraping outputs, annotation folders
+ewaste_scraped/
+ewaste_annotated/
+groundingdino/
+weights/
+*.zip
+
+# Test/dev scripts not needed in production
+scrape.py
+auto_annotate.py
+topup_scrape.py
+topup_final.py
+prepare_upload.py
+spot_check.py
+check_distribution.py
+clean_images.py
+download_weights.py
+upload_to_roboflow.py
+
+# Node (if any)
+node_modules/
