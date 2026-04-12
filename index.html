@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E-Waste Urban Miner v3.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #050a0f;
+  --surface:   #0c1520;
+  --surface2:  #111d2b;
+  --border:    rgba(0,210,255,0.12);
+  --accent:    #00d2ff;
+  --accent2:   #ff6b2b;
+  --accent3:   #39ff14;
+  --gold:      #ffd700;
+  --danger:    #ff3b3b;
+  --text:      #e8f4f8;
+  --muted:     #5a7a8a;
+  --font-mono: 'Space Mono', monospace;
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── GRID BACKGROUND ── */
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background-image:
+    linear-gradient(rgba(0,210,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,210,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events:none; z-index:0;
+}
+
+/* ── SCANLINE OVERLAY ── */
+body::after {
+  content:'';
+  position:fixed; inset:0;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 2px,
+    rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px
+  );
+  pointer-events:none; z-index:0;
+}
+
+.wrap { max-width:1300px; margin:0 auto; padding:0 1.5rem; position:relative; z-index:1; }
+
+/* ── HEADER ── */
+header {
+  border-bottom: 1px solid var(--border);
+  padding: 1.2rem 1.5rem;
+  display:flex; align-items:center; justify-content:space-between;
+  position:sticky; top:0; z-index:100;
+  background: rgba(5,10,15,0.92);
+  backdrop-filter: blur(20px);
+}
+
+.logo {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  letter-spacing: 0.08em;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+
+.logo span { color: var(--accent3); -webkit-text-fill-color: var(--accent3); }
+
+.status-pill {
+  display:flex; align-items:center; gap:0.5rem;
+  font-family: var(--font-mono); font-size:0.7rem;
+  color: var(--accent3); letter-spacing:0.1em;
+}
+
+.status-dot {
+  width:8px; height:8px; border-radius:50%;
+  background: var(--accent3);
+  box-shadow: 0 0 8px var(--accent3);
+  animation: blink 2s ease-in-out infinite;
+}
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ── TABS ── */
+.tabs {
+  display:flex; gap:0; border-bottom:1px solid var(--border);
+  margin: 2rem 0 0;
+}
+
+.tab {
+  padding: 0.75rem 1.5rem;
+  font-family: var(--font-mono); font-size:0.75rem;
+  letter-spacing:0.1em; text-transform:uppercase;
+  background:none; border:none; color:var(--muted);
+  cursor:pointer; border-bottom:2px solid transparent;
+  transition: all 0.2s;
+}
+
+.tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+.tab:hover:not(.active) { color:var(--text); }
+
+.tab-panel { display:none; padding: 2rem 0; }
+.tab-panel.active { display:block; }
+
+/* ── UPLOAD ZONE ── */
+.upload-zone {
+  border: 2px dashed rgba(0,210,255,0.25);
+  border-radius:12px;
+  padding: 3rem 2rem;
+  text-align:center;
+  cursor:pointer;
+  transition: all 0.3s;
+  background: rgba(0,210,255,0.02);
+  position:relative; overflow:hidden;
+}
+
+.upload-zone::before {
+  content:'';
+  position:absolute; inset:0;
+  background: radial-gradient(ellipse at 50% 0%, rgba(0,210,255,0.06), transparent 70%);
+}
+
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--accent);
+  background: rgba(0,210,255,0.05);
+  box-shadow: 0 0 40px rgba(0,210,255,0.1);
+}
+
+.upload-icon {
+  font-size:3.5rem; margin-bottom:1rem;
+  filter: drop-shadow(0 0 20px rgba(0,210,255,0.4));
+}
+
+.upload-title {
+  font-family: var(--font-display);
+  font-size:1.8rem; letter-spacing:0.05em;
+  color:var(--accent); margin-bottom:0.5rem;
+}
+
+.upload-sub {
+  font-size:0.85rem; color:var(--muted);
+  font-family: var(--font-mono);
+}
+
+input[type=file] { display:none; }
+
+.btn {
+  display:inline-flex; align-items:center; gap:0.5rem;
+  padding: 0.75rem 1.5rem;
+  font-family: var(--font-mono); font-size:0.78rem;
+  letter-spacing:0.08em; text-transform:uppercase;
+  border:none; border-radius:6px; cursor:pointer;
+  transition: all 0.2s;
+}
+
+.btn-primary {
+  background: var(--accent); color: var(--bg);
+  font-weight:700;
+  box-shadow: 0 0 20px rgba(0,210,255,0.3);
+}
+.btn-primary:hover { box-shadow: 0 0 30px rgba(0,210,255,0.5); transform:translateY(-1px); }
+
+.btn-secondary {
+  background: transparent;
+  border:1px solid var(--border);
+  color:var(--muted);
+}
+.btn-secondary:hover { border-color:var(--accent); color:var(--accent); }
+
+.btn-danger {
+  background: rgba(255,59,59,0.15);
+  border:1px solid rgba(255,59,59,0.3);
+  color:var(--danger);
+}
+
+/* ── LOADER ── */
+.loader {
+  display:none;
+  text-align:center; padding:4rem 2rem;
+}
+
+.loader.active { display:block; }
+
+.radar {
+  width:120px; height:120px; margin:0 auto 1.5rem;
+  position:relative;
+}
+
+.radar-ring {
+  position:absolute; inset:0;
+  border-radius:50%;
+  border:1px solid rgba(0,210,255,0.2);
+  animation: radar-pulse 2s ease-in-out infinite;
+}
+.radar-ring:nth-child(2) { animation-delay:0.5s; inset:15%; }
+.radar-ring:nth-child(3) { animation-delay:1s; inset:30%; }
+
+@keyframes radar-pulse {
+  0%,100% { opacity:0.8; box-shadow: 0 0 0 0 rgba(0,210,255,0.3); }
+  50%      { opacity:0.3; box-shadow: 0 0 0 10px rgba(0,210,255,0); }
+}
+
+.radar-sweep {
+  position:absolute; inset:0; border-radius:50%; overflow:hidden;
+}
+.radar-sweep::after {
+  content:'';
+  position:absolute; inset:0;
+  background: conic-gradient(transparent 0deg, rgba(0,210,255,0.15) 60deg, transparent 60deg);
+  animation: sweep 1.5s linear infinite;
+  transform-origin: 50% 50%;
+}
+@keyframes sweep { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+.loader-text {
+  font-family: var(--font-mono); font-size:0.8rem;
+  color:var(--accent); letter-spacing:0.15em;
+  animation: blink 1.5s ease-in-out infinite;
+}
+
+/* ── RESULTS GRID ── */
+.results { display:none; }
+.results.active { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
+
+@media(max-width:900px) { .results.active { grid-template-columns:1fr; } }
+
+.card {
+  background: var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px; padding:1.5rem;
+  position:relative; overflow:hidden;
+}
+
+.card::before {
+  content:'';
+  position:absolute; top:0; left:0; right:0; height:1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity:0.4;
+}
+
+.card-label {
+  font-family: var(--font-mono); font-size:0.65rem;
+  letter-spacing:0.15em; text-transform:uppercase;
+  color:var(--muted); margin-bottom:1rem;
+  display:flex; align-items:center; gap:0.5rem;
+}
+
+.card-label::before {
+  content:'';
+  width:6px; height:6px; border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 6px var(--accent);
+}
+
+/* ── ANNOTATED IMAGE ── */
+.annotated-img {
+  width:100%; border-radius:8px;
+  border:1px solid var(--border);
+}
+
+/* ── DETECTION BADGES ── */
+.detection-list {
+  display:flex; flex-wrap:wrap; gap:0.5rem;
+  margin-bottom:1rem;
+}
+
+.det-badge {
+  padding:0.3rem 0.7rem;
+  border-radius:20px; font-size:0.75rem;
+  font-family:var(--font-mono);
+  border:1px solid;
+  display:flex; align-items:center; gap:0.4rem;
+}
+
+.cond-working  { color:var(--accent3);  border-color:rgba(57,255,20,0.3);  background:rgba(57,255,20,0.07); }
+.cond-damaged  { color:var(--gold);     border-color:rgba(255,215,0,0.3);  background:rgba(255,215,0,0.07); }
+.cond-scrap    { color:var(--danger);   border-color:rgba(255,59,59,0.3);  background:rgba(255,59,59,0.07); }
+
+/* ── METAL ROWS ── */
+.metal-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:0.6rem 0;
+  border-bottom:1px solid rgba(255,255,255,0.04);
+  font-size:0.85rem;
+}
+.metal-row:last-child { border-bottom:none; }
+.metal-name { color:var(--muted); font-family:var(--font-mono); font-size:0.75rem; }
+.metal-val  { color:var(--text);  font-family:var(--font-mono); font-size:0.78rem; }
+.metal-rev  { color:var(--accent); font-size:0.75rem; }
+
+/* ── TOTAL VALUE ── */
+.total-box {
+  margin-top:1rem; padding:1rem;
+  background: linear-gradient(135deg, rgba(0,210,255,0.08), rgba(255,107,43,0.08));
+  border:1px solid rgba(0,210,255,0.2);
+  border-radius:8px; text-align:center;
+}
+
+.total-label { font-family:var(--font-mono); font-size:0.65rem; color:var(--muted); letter-spacing:0.1em; }
+.total-value {
+  font-family:var(--font-display); font-size:2.5rem; letter-spacing:0.05em;
+  background:linear-gradient(90deg, var(--accent), var(--gold));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+
+/* ── CO2 CARD ── */
+.co2-bar-wrap { margin:0.75rem 0; }
+.co2-bar-label { font-size:0.75rem; color:var(--muted); margin-bottom:0.3rem; font-family:var(--font-mono); }
+.co2-bar {
+  height:8px; background:rgba(255,255,255,0.05); border-radius:4px; overflow:hidden;
+}
+.co2-fill {
+  height:100%; border-radius:4px;
+  background:linear-gradient(90deg, var(--accent3), #00ff88);
+  transition:width 1.5s ease;
+}
+
+.co2-stat {
+  font-family:var(--font-display); font-size:2rem; color:var(--accent3);
+  letter-spacing:0.05em;
+}
+
+.tree-row {
+  display:flex; align-items:center; gap:0.5rem; margin-top:0.75rem;
+  font-size:0.85rem; color:var(--muted);
+}
+
+/* ── HAZARD BLOCK ── */
+.hazard-block {
+  margin-top:1rem; padding:0.75rem 1rem;
+  border-left:3px solid var(--danger);
+  background:rgba(255,59,59,0.05);
+  border-radius:0 6px 6px 0;
+  font-size:0.8rem; color:#ff8080;
+  font-family:var(--font-mono);
+}
+
+/* ── RECYCLING MAP ── */
+.city-row {
+  display:flex; gap:0.75rem; margin-bottom:1.5rem;
+}
+
+.city-input {
+  flex:1; padding:0.75rem 1rem;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:6px; color:var(--text);
+  font-family:var(--font-mono); font-size:0.8rem;
+  outline:none;
+}
+.city-input:focus { border-color:var(--accent); }
+
+.center-card {
+  padding:1rem; margin-bottom:0.75rem;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  display:flex; justify-content:space-between; align-items:center;
+  gap:1rem;
+}
+
+.center-name { font-size:0.9rem; font-weight:500; margin-bottom:0.25rem; }
+.center-addr { font-size:0.75rem; color:var(--muted); font-family:var(--font-mono); }
+
+/* ── BATCH PANEL ── */
+.batch-preview {
+  display:flex; flex-wrap:wrap; gap:0.75rem; margin:1rem 0;
+}
+
+.thumb-wrap {
+  position:relative; width:100px; height:80px;
+  border-radius:6px; overflow:hidden;
+  border:1px solid var(--border);
+}
+
+.thumb-wrap img { width:100%; height:100%; object-fit:cover; }
+
+.thumb-remove {
+  position:absolute; top:2px; right:2px;
+  width:18px; height:18px; border-radius:50%;
+  background:rgba(255,59,59,0.8); border:none;
+  color:#fff; font-size:10px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+}
+
+/* ── WEBCAM ── */
+.webcam-wrap {
+  position:relative; max-width:640px; margin:0 auto;
+}
+
+#webcam-video {
+  width:100%; border-radius:8px;
+  border:1px solid var(--border);
+}
+
+.webcam-overlay {
+  position:absolute; inset:0;
+  border-radius:8px;
+  pointer-events:none;
+  border:2px solid transparent;
+  animation: cam-pulse 2s ease-in-out infinite;
+}
+@keyframes cam-pulse {
+  0%,100%{ border-color:rgba(0,210,255,0.2); }
+  50%    { border-color:rgba(0,210,255,0.6); box-shadow:0 0 20px rgba(0,210,255,0.2); }
+}
+
+.webcam-controls {
+  display:flex; justify-content:center; gap:1rem; margin-top:1rem;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from{ opacity:0; transform:translateY(20px); }
+  to  { opacity:1; transform:translateY(0); }
+}
+.fade-up { animation:fadeUp 0.4s ease forwards; }
+
+/* ── USER SIZE SELECTOR ─────────────────────────────────────────────────────── */
+#sizePanel {
+  display:none; margin-top:1rem;
+  border:1px solid rgba(0,210,255,0.2);
+  border-radius:10px; overflow:hidden;
+}
+#sizePanel.active { display:block; }
+
+.size-panel-header {
+  padding:0.65rem 1rem;
+  background:rgba(0,210,255,0.05);
+  border-bottom:1px solid rgba(0,210,255,0.1);
+  font-family:var(--font-mono); font-size:0.65rem;
+  color:var(--muted); letter-spacing:0.12em;
+  display:flex; align-items:center; gap:0.5rem;
+}
+.size-panel-note {
+  font-size:0.68rem; color:var(--muted);
+  font-family:var(--font-mono); padding:0.5rem 1rem;
+  background:rgba(255,215,0,0.03);
+  border-bottom:1px solid rgba(255,215,0,0.08);
+  line-height:1.5;
+}
+.size-item-row {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0.65rem 1rem;
+  border-bottom:1px solid rgba(255,255,255,0.03);
+}
+.size-item-row:last-child { border-bottom:none; }
+.size-item-label {
+  font-family:var(--font-mono); font-size:0.78rem; color:var(--text);
+  display:flex; align-items:center; gap:0.5rem;
+}
+.size-btn-group { display:flex; gap:0.4rem; }
+.size-btn {
+  padding:0.3rem 0.75rem;
+  border-radius:20px; font-size:0.7rem;
+  font-family:var(--font-mono); cursor:pointer;
+  border:1px solid var(--border); background:transparent;
+  color:var(--muted); transition:all 0.15s;
+}
+.size-btn:hover { border-color:var(--accent); color:var(--accent); }
+.size-btn.active-mini    { background:rgba(0,210,255,0.12); border-color:var(--accent); color:var(--accent); }
+.size-btn.active-standard{ background:rgba(57,255,20,0.12); border-color:var(--accent3); color:var(--accent3); }
+.size-btn.active-large   { background:rgba(255,107,43,0.12); border-color:var(--accent2); color:var(--accent2); }
+
+.size-recalc-btn {
+  width:100%; padding:0.6rem; margin:0;
+  font-family:var(--font-mono); font-size:0.72rem;
+  background: linear-gradient(90deg, rgba(0,210,255,0.1), rgba(57,255,20,0.1));
+  border:none; border-top:1px solid var(--border);
+  color:var(--accent); cursor:pointer; letter-spacing:0.08em;
+  transition:all 0.15s;
+}
+.size-recalc-btn:hover { background:rgba(0,210,255,0.15); }
+.size-recalc-btn:disabled { opacity:0.4; cursor:not-allowed; }
+
+.recalc-loader {
+  display:none; text-align:center; padding:0.5rem;
+  font-family:var(--font-mono); font-size:0.7rem; color:var(--accent);
+  animation:blink 1s ease-in-out infinite;
+}
+
+/* ── FOOTER ── */
+footer {
+  border-top:1px solid var(--border);
+  padding:1.5rem; text-align:center;
+  font-family:var(--font-mono); font-size:0.65rem;
+  color:var(--muted); letter-spacing:0.1em;
+  margin-top:4rem;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚡ E-WASTE <span>MINER</span></div>
+  <div style="display:flex;align-items:center;gap:1.5rem;">
+    <div class="status-pill"><div class="status-dot"></div>SYSTEM ONLINE</div>
+    <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--muted);" id="clock"></span>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('single',this)">⬛ Single Scan</button>
+    <button class="tab" onclick="switchTab('batch',this)">⬛ Batch Mode</button>
+    <button class="tab" onclick="switchTab('webcam',this)">⬛ Webcam</button>
+    <button class="tab" onclick="switchTab('recycling',this)">⬛ Recycling Centers</button>
+  </div>
+
+  <!-- ─── SINGLE IMAGE TAB ─────────────────────────────────────────────── -->
+  <div class="tab-panel active" id="tab-single">
+
+    <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()"
+         ondragover="e=>{e.preventDefault();this.classList.add('drag-over')}"
+         ondragleave="this.classList.remove('drag-over')"
+         ondrop="handleDrop(event)">
+      <div class="upload-icon">🔬</div>
+      <div class="upload-title">SCAN E-WASTE</div>
+      <div class="upload-sub">Drop image or click to upload — JPG, PNG, WEBP</div>
+      <input type="file" id="fileInput" accept="image/*" onchange="handleFile(this.files[0])">
+    </div>
+
+    <!-- LOADER -->
+    <div class="loader" id="loader">
+      <div class="radar">
+        <div class="radar-ring"></div>
+        <div class="radar-ring"></div>
+        <div class="radar-ring"></div>
+        <div class="radar-sweep"></div>
+      </div>
+      <div class="loader-text">ANALYZING E-WASTE...</div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results" id="results">
+
+      <!-- Left col: annotated image + detections + size selector -->
+      <div style="display:flex;flex-direction:column;gap:1.5rem;">
+
+        <div class="card fade-up">
+          <div class="card-label">Annotated Detection</div>
+          <img id="annotatedImg" class="annotated-img" src="" alt="Detection result">
+        </div>
+
+        <div class="card fade-up">
+          <div class="card-label">Detected Objects</div>
+          <div class="detection-list" id="detectionList"></div>
+          <div id="conditionSummary" style="margin-top:0.5rem;font-size:0.78rem;color:var(--muted);font-family:var(--font-mono);"></div>
+
+          <!-- Size selector — appears after detection -->
+          <div id="sizePanel">
+            <div class="size-panel-header">⚖️ DECLARE ITEM SIZE — IMPROVES VALUATION ACCURACY</div>
+            <div class="size-panel-note">
+              📷 Camera distance affects how large items appear — a fridge from 10m away looks tiny.<br>
+              Select the actual physical size of each detected item for accurate metal recovery estimates.
+            </div>
+            <div id="sizeRows"></div>
+            <div class="recalc-loader" id="recalcLoader">⚡ RECALCULATING...</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right col: metals + CO2 + rare earth + hazard + button -->
+      <div style="display:flex;flex-direction:column;gap:1.5rem;">
+
+        <div class="card fade-up">
+          <div class="card-label">Metal Recovery</div>
+          <div id="metalRows"></div>
+          <div class="total-box">
+            <div class="total-label">TOTAL RECOVERY VALUE</div>
+            <div class="total-value" id="totalValue">₹0</div>
+            <div style="font-size:0.7rem;color:var(--muted);font-family:var(--font-mono);margin-top:0.25rem;" id="rateInfo"></div>
+          </div>
+        </div>
+
+        <!-- CO2 moved here — balances the right column -->
+        <div class="card fade-up">
+          <div class="card-label">🌱 CO₂ Savings</div>
+          <div class="co2-stat" id="co2Val">0 kg</div>
+          <div class="co2-bar-wrap">
+            <div class="co2-bar-label">CO₂ avoided vs virgin mining</div>
+            <div class="co2-bar"><div class="co2-fill" id="co2Bar" style="width:0%"></div></div>
+          </div>
+          <div class="tree-row">🌳 <span id="treesVal">0 trees equivalent for 1 year</span></div>
+          <div id="co2Message" style="margin-top:0.75rem;font-size:0.78rem;color:var(--muted);"></div>
+        </div>
+
+        <div class="card fade-up">
+          <div class="card-label">🌟 Rare Earth Elements</div>
+          <div id="rareEarthRows"></div>
+        </div>
+
+        <div class="card fade-up" id="hazardCard" style="display:none;">
+          <div class="card-label">⚠ Hazardous Materials</div>
+          <div class="hazard-block" id="hazardText"></div>
+        </div>
+
+        <button class="btn btn-secondary" onclick="resetSingle()" style="width:100%;">
+          ↺ NEW SCAN
+        </button>
+
+      </div>
+
+    </div><!-- /results -->
+  </div><!-- /tab-single -->
+
+
+  <!-- ─── BATCH TAB ────────────────────────────────────────────────────── -->
+  <div class="tab-panel" id="tab-batch">
+
+    <div class="card" style="margin-bottom:1.5rem;">
+      <div class="card-label">Batch E-Waste Scanner</div>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:1.5rem;">
+        Upload up to 20 images at once. Results are aggregated and totalled.
+      </p>
+
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;">
+        <button class="btn btn-primary" onclick="document.getElementById('batchInput').click()">
+          📁 ADD IMAGES
+        </button>
+        <button class="btn btn-secondary" onclick="clearBatch()">✕ CLEAR</button>
+        <button class="btn btn-primary" id="batchRunBtn" onclick="runBatch()" style="display:none;">
+          ▶ ANALYZE BATCH
+        </button>
+      </div>
+      <input type="file" id="batchInput" accept="image/*" multiple onchange="addBatchFiles(this.files)">
+
+      <div class="batch-preview" id="batchPreview"></div>
+      <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--muted);" id="batchCount"></div>
+    </div>
+
+    <div id="batchLoader" style="display:none;text-align:center;padding:2rem;">
+      <div class="loader-text">PROCESSING BATCH...</div>
+    </div>
+
+    <div id="batchResults" style="display:none;">
+      <div class="results active" id="batchResultsGrid"></div>
+    </div>
+
+  </div><!-- /tab-batch -->
+
+
+  <!-- ─── WEBCAM TAB ────────────────────────────────────────────────────── -->
+  <div class="tab-panel" id="tab-webcam">
+
+    <div class="card" style="max-width:700px;margin:0 auto;">
+      <div class="card-label">Live Webcam Scanner</div>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:1.5rem;">
+        Position e-waste items in frame and capture to analyze.
+      </p>
+
+      <div class="webcam-wrap">
+        <video id="webcam-video" autoplay playsinline muted></video>
+        <canvas id="webcam-canvas" style="display:none;"></canvas>
+        <div class="webcam-overlay"></div>
+      </div>
+
+      <div class="webcam-controls">
+        <button class="btn btn-primary" id="startCamBtn" onclick="startWebcam()">📷 START CAMERA</button>
+        <button class="btn btn-secondary" id="capBtn" onclick="captureWebcam()" style="display:none;">⚡ CAPTURE & ANALYZE</button>
+        <button class="btn btn-danger" id="stopCamBtn" onclick="stopWebcam()" style="display:none;">■ STOP</button>
+      </div>
+
+      <div id="webcamResult" style="margin-top:1.5rem;display:none;">
+        <div class="card">
+          <div class="card-label">Capture Result</div>
+          <img id="webcamAnnotated" style="width:100%;border-radius:8px;margin-bottom:1rem;" src="" alt="">
+          <div id="webcamSummary"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /tab-webcam -->
+
+
+  <!-- ─── RECYCLING CENTERS TAB ─────────────────────────────────────────── -->
+  <div class="tab-panel" id="tab-recycling">
+
+    <div class="card" style="max-width:700px;">
+      <div class="card-label">Find Certified E-Waste Recyclers</div>
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:1.5rem;">
+        Locate authorized recycling centers near you. Supports all major Indian cities.
+      </p>
+
+      <div class="city-row">
+        <input class="city-input" type="text" id="cityInput"
+               placeholder="Enter city — Mumbai, Delhi, Bangalore..."
+               onkeydown="if(event.key==='Enter')findCenters()">
+        <button class="btn btn-primary" onclick="findCenters()">🔍 FIND</button>
+      </div>
+
+      <div id="centersLoader" style="display:none;font-family:var(--font-mono);font-size:0.75rem;color:var(--accent);">
+        LOCATING CENTERS...
+      </div>
+
+      <div id="centersList"></div>
+    </div>
+
+  </div><!-- /tab-recycling -->
+
+</div><!-- /wrap -->
+
+<footer>
+  E-WASTE URBAN MINER v3.0 &nbsp;|&nbsp; YOLOv8 + EfficientNet &nbsp;|&nbsp;
+  CO₂ DATA: UNEP 2023 &nbsp;|&nbsp; RARE EARTH DATA: USGS 2023
+</footer>
+
+<script>
+// ── API KEY ────────────────────────────────────────────────────────────────
+// Set this to match API_SECRET_KEY in your .env file
+// For local development the default key is used; change before deployment
+const API_KEY = localStorage.getItem('ewaste_api_key') || '13aac79972bd4d211a2a850528e76e23c270ff6267f44ae9248471bc71f14cfd';
+
+function apiHeaders() {
+  return { 'X-API-Key': API_KEY };
+}
+
+// ── CLOCK ──────────────────────────────────────────────────────────────────
+
+function updateClock(){
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-IN',{hour12:false});
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ── TABS ───────────────────────────────────────────────────────────────────
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── SINGLE IMAGE ───────────────────────────────────────────────────────────
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) handleFile(f);
+}
+
+function handleFile(file) {
+  if (!file) return;
+  document.getElementById('loader').classList.add('active');
+  document.getElementById('results').classList.remove('active');
+  document.getElementById('dropZone').style.display = 'none';
+
+  const fd = new FormData();
+  fd.append('file', file);
+
+  fetch('/predict', { method:'POST', headers: apiHeaders(), body:fd })
+    .then(r => r.json())
+    .then(renderResults)
+    .catch(err => {
+      alert('Analysis failed: ' + err.message);
+      resetSingle();
+    });
+}
+
+function renderResults(d) {
+  document.getElementById('loader').classList.remove('active');
+  document.getElementById('results').classList.add('active');
+
+  // Annotated image
+  if (d.annotated_image) {
+    document.getElementById('annotatedImg').src = 'data:image/jpeg;base64,' + d.annotated_image;
+  }
+
+  // Detection badges
+  const dl = document.getElementById('detectionList');
+  dl.innerHTML = '';
+  (d.detections || []).forEach(det => {
+    const cls = 'cond-' + (det.condition || 'working').toLowerCase();
+    dl.innerHTML += `
+      <div class="det-badge ${cls}">
+        ${det.label}
+        <span style="opacity:0.6">${(det.confidence*100).toFixed(0)}%</span>
+        · ${det.condition || 'Working'}
+      </div>`;
+  });
+
+  // ── SIZE SELECTOR ─────────────────────────────────────────────────────────
+  // Build one row per unique detected label with Mini/Standard/Large buttons
+  const uniqueLabels = [...new Set((d.detections || []).map(x => x.label))];
+  const sizeRows = document.getElementById('sizeRows');
+  const sizeIcons = {Battery:'🔋',Keyboard:'⌨️',Microwave:'📡',Mobile:'📱',Mouse:'🖱️',
+                     PCB:'🔬',Player:'📀',Printer:'🖨️',Television:'📺','Washing_Machine':'🫧',
+                     'Washing Machine':'🫧'};
+  window._sizeState = {};  // label → selected size
+  uniqueLabels.forEach(label => { window._sizeState[label] = 'Standard'; });
+
+  sizeRows.innerHTML = uniqueLabels.map(label => `
+    <div class="size-item-row">
+      <span class="size-item-label">${sizeIcons[label] || '📦'} ${label}</span>
+      <div class="size-btn-group">
+        <button class="size-btn" id="sz-${label}-Mini"
+          onclick="setSizeFor('${label}','Mini')">Mini<br><span style="font-size:0.58rem;opacity:0.6">0.55×</span></button>
+        <button class="size-btn active-standard" id="sz-${label}-Standard"
+          onclick="setSizeFor('${label}','Standard')">Standard<br><span style="font-size:0.58rem;opacity:0.6">1.0×</span></button>
+        <button class="size-btn" id="sz-${label}-Large"
+          onclick="setSizeFor('${label}','Large')">Large<br><span style="font-size:0.58rem;opacity:0.6">1.6×</span></button>
+      </div>
+    </div>`).join('');
+
+  // Recalculate button row
+  sizeRows.innerHTML += `<button class="size-recalc-btn" id="sizeRecalcBtn"
+    onclick="doRecalculate()">⚡ RECALCULATE WITH SELECTED SIZES</button>`;
+
+  // Store scan data for recalculate call
+  window._lastScan = d;
+  document.getElementById('sizePanel').classList.add('active');
+
+  // Condition summary
+  const conds = d.conditions || {};
+  const condStr = Object.entries(conds).map(([l,c])=>`${l}: ${c}`).join(' | ');
+  document.getElementById('conditionSummary').textContent = condStr;
+
+  // CO2
+  const co2 = d.sustainability || {};
+  document.getElementById('co2Val').textContent = (co2.co2_saved_kg || 0).toFixed(1) + ' kg';
+  document.getElementById('treesVal').textContent = (co2.trees_equivalent || 0) + ' trees equivalent for 1 year';
+  document.getElementById('co2Message').textContent = co2.co2_message || '';
+  // Animate bar (max reference = 1000kg)
+  const pct = Math.min(100, ((co2.co2_saved_kg||0)/500)*100);
+  setTimeout(()=>{ document.getElementById('co2Bar').style.width = pct+'%'; }, 200);
+
+  // Metals
+  const rec = d.recovery || {};
+  const metals = rec.metals || {};
+  const rev    = d.valuation?.revenue_detail || {};
+  const METAL_META = {
+    copper:   {icon:'🔶', label:'Copper'},
+    gold:     {icon:'🥇', label:'Gold'},
+    silver:   {icon:'⚪', label:'Silver'},
+    platinum: {icon:'💎', label:'Platinum'},
+    palladium:{icon:'🔵', label:'Palladium'},
+  };
+
+  let metalHTML = '';
+  for (const [k, meta] of Object.entries(METAL_META)) {
+    const mval = metals[k]; if (!mval) continue; if (/^0\.0+(mg|g|kg)$/.test(mval)) continue;
+    metalHTML += `
+      <div class="metal-row">
+        <span class="metal-name">${meta.icon} ${meta.label}</span>
+        <span class="metal-val">${metals[k]}</span>
+        <span class="metal-rev">${rev[k] || ''}</span>
+      </div>`;
+  }
+  document.getElementById('metalRows').innerHTML = metalHTML;
+
+  // Rare earths
+  const RARE_META = {
+    neodymium:{icon:'🔮', label:'Neodymium'},
+    indium:   {icon:'🔷', label:'Indium'},
+    cobalt:   {icon:'🔵', label:'Cobalt'},
+    lithium:  {icon:'⚡', label:'Lithium'},
+    manganese:{icon:'🟣', label:'Manganese'},
+  };
+  let rareHTML = '';
+  for (const [k, meta] of Object.entries(RARE_META)) {
+    const val = metals[k]; if (!val) continue; if (/^0\.0+(mg|g|kg)$/.test(val)) continue;
+    rareHTML += `
+      <div class="metal-row">
+        <span class="metal-name">${meta.icon} ${meta.label}</span>
+        <span class="metal-val">${metals[k]}</span>
+        <span class="metal-rev">${rev[k] || ''}</span>
+      </div>`;
+  }
+  document.getElementById('rareEarthRows').innerHTML = rareHTML ||
+    '<div style="font-size:0.78rem;color:var(--muted);font-family:var(--font-mono);">No significant rare earth elements detected</div>';
+
+  // Total value
+  document.getElementById('totalValue').textContent = d.valuation?.total_inr || '₹0';
+  document.getElementById('rateInfo').textContent =
+    `Copper: ${d.valuation?.copper_rate||''} · ${d.valuation?.price_source||''}`;
+
+  // Hazards
+  const hazards = d.hazardous_materials || [];
+  if (hazards.length) {
+    document.getElementById('hazardCard').style.display = 'block';
+    document.getElementById('hazardText').textContent = hazards.join(' | ');
+  }
+}
+
+function resetSingle() {
+  document.getElementById('results').classList.remove('active');
+  document.getElementById('loader').classList.remove('active');
+  document.getElementById('dropZone').style.display = '';
+  document.getElementById('hazardCard').style.display = 'none';
+  document.getElementById('co2Bar').style.width = '0%';
+  document.getElementById('fileInput').value = '';
+  document.getElementById('sizePanel').classList.remove('active');
+  document.getElementById('sizeRows').innerHTML = '';
+  window._sizeState = {};
+  window._lastScan = null;
+}
+
+
+// ── SIZE SELECTOR LOGIC ────────────────────────────────────────────────────
+
+function setSizeFor(label, size) {
+  window._sizeState[label] = size;
+  // Update button states for this label
+  ['Mini','Standard','Large'].forEach(s => {
+    const btn = document.getElementById(`sz-${label}-${s}`);
+    if (btn) btn.className = 'size-btn' + (s === size ? ` active-${s.toLowerCase()}` : '');
+  });
+}
+
+async function doRecalculate() {
+  const scan = window._lastScan;
+  if (!scan) return;
+
+  const btn = document.getElementById('sizeRecalcBtn');
+  const loader = document.getElementById('recalcLoader');
+  btn.disabled = true;
+  loader.style.display = 'block';
+
+  try {
+    const resp = await fetch('/recalculate', {
+      method: 'POST',
+      headers: { ...apiHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        counts:         scan.counts,
+        conditions:     scan.conditions,
+        size_overrides: window._sizeState,
+        copper_rate:    parseFloat((scan.valuation?.copper_rate || '850').replace(/[^0-9.]/g,'')),
+        price_source:   scan.valuation?.price_source || 'Fallback'
+      })
+    });
+
+    const data = await resp.json();
+    if (!resp.ok) { alert('Recalculate failed: ' + (data.detail || resp.statusText)); return; }
+
+    // Update metals
+    const rec = data.recovery || {};
+    const metals = rec.metals || {};
+    const rev = data.valuation?.revenue_detail || {};
+
+    const METAL_META = {
+      copper:{icon:'🔶',label:'Copper'}, gold:{icon:'🥇',label:'Gold'},
+      silver:{icon:'⚪',label:'Silver'}, platinum:{icon:'💎',label:'Platinum'},
+      palladium:{icon:'🔵',label:'Palladium'}
+    };
+    let metalHTML = '';
+    for (const [k, meta] of Object.entries(METAL_META)) {
+      const mval = metals[k]; if (!mval) continue; if (/^0\.0+(mg|g|kg)$/.test(mval)) continue;
+      metalHTML += `<div class="metal-row">
+        <span class="metal-name">${meta.icon} ${meta.label}</span>
+        <span class="metal-val">${mval}</span>
+        <span class="metal-rev">${rev[k] || ''}</span>
+      </div>`;
+    }
+    document.getElementById('metalRows').innerHTML = metalHTML;
+
+    const RARE_META = {
+      neodymium:{icon:'🔮',label:'Neodymium'}, indium:{icon:'🔷',label:'Indium'},
+      cobalt:{icon:'🔵',label:'Cobalt'}, lithium:{icon:'⚡',label:'Lithium'},
+      manganese:{icon:'🟣',label:'Manganese'}
+    };
+    let rareHTML = '';
+    for (const [k, meta] of Object.entries(RARE_META)) {
+      const val = metals[k]; if (!val) continue; if (/^0\.0+(mg|g|kg)$/.test(val)) continue;
+      rareHTML += `<div class="metal-row">
+        <span class="metal-name">${meta.icon} ${meta.label}</span>
+        <span class="metal-val">${val}</span>
+        <span class="metal-rev">${rev[k] || ''}</span>
+      </div>`;
+    }
+    document.getElementById('rareEarthRows').innerHTML = rareHTML ||
+      '<div style="font-size:0.78rem;color:var(--muted);font-family:var(--font-mono);">No significant rare earth elements detected</div>';
+
+    // Update total value
+    document.getElementById('totalValue').textContent = data.valuation?.total_inr || '₹0';
+    document.getElementById('rateInfo').textContent =
+      `Copper: ${data.valuation?.copper_rate||''} · ${data.valuation?.price_source||''} · Sizes adjusted`;
+
+    // Update CO2
+    const co2 = data.sustainability || {};
+    document.getElementById('co2Val').textContent = (co2.co2_saved_kg || 0).toFixed(1) + ' kg';
+    document.getElementById('treesVal').textContent = (co2.trees_equivalent || 0) + ' trees equivalent for 1 year';
+    document.getElementById('co2Message').textContent = co2.co2_message || '';
+    const pct = Math.min(100, ((co2.co2_saved_kg||0)/500)*100);
+    setTimeout(()=>{ document.getElementById('co2Bar').style.width = pct+'%'; }, 100);
+
+    // Update lastScan so ARIA context stays fresh
+    window._lastScan = {...scan, recovery: rec, valuation: data.valuation, sustainability: data.sustainability};
+    if (typeof ariaSetScanContext === 'function') ariaSetScanContext(window._lastScan);
+
+  } catch(e) {
+    alert('Recalculate error: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    loader.style.display = 'none';
+  }
+}
+
+// ── BATCH ──────────────────────────────────────────────────────────────────
+
+let batchFiles = [];
+
+function addBatchFiles(files) {
+  for (const f of files) {
+    if (batchFiles.length >= 20) break;
+    batchFiles.push(f);
+    const idx = batchFiles.length - 1;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const div = document.createElement('div');
+      div.className = 'thumb-wrap';
+      div.id = 'thumb-' + idx;
+      div.innerHTML = `
+        <img src="${e.target.result}" alt="">
+        <button class="thumb-remove" onclick="removeBatchFile(${idx})">×</button>`;
+      document.getElementById('batchPreview').appendChild(div);
+    };
+    reader.readAsDataURL(f);
+  }
+  updateBatchCount();
+}
+
+function removeBatchFile(idx) {
+  batchFiles[idx] = null;
+  const el = document.getElementById('thumb-' + idx);
+  if (el) el.remove();
+  updateBatchCount();
+}
+
+function clearBatch() {
+  batchFiles = [];
+  document.getElementById('batchPreview').innerHTML = '';
+  document.getElementById('batchResults').style.display = 'none';
+  updateBatchCount();
+}
+
+function updateBatchCount() {
+  const valid = batchFiles.filter(Boolean).length;
+  document.getElementById('batchCount').textContent = valid + ' image(s) queued';
+  document.getElementById('batchRunBtn').style.display = valid > 0 ? 'inline-flex' : 'none';
+}
+
+async function runBatch() {
+  const validFiles = batchFiles.filter(Boolean);
+  if (!validFiles.length) return;
+
+  document.getElementById('batchLoader').style.display = 'block';
+  document.getElementById('batchResults').style.display = 'none';
+
+  const fd = new FormData();
+  validFiles.forEach(f => fd.append('files', f));
+
+  try {
+    const resp = await fetch('/predict/batch', { method:'POST', headers: apiHeaders(), body:fd });
+    const data = await resp.json();
+
+    document.getElementById('batchLoader').style.display = 'none';
+    document.getElementById('batchResults').style.display = 'block';
+
+    const grid = document.getElementById('batchResultsGrid');
+    grid.innerHTML = `
+      <div class="card">
+        <div class="card-label">Batch Summary</div>
+        <div style="font-family:var(--font-mono);font-size:0.78rem;color:var(--muted);margin-bottom:1rem;">
+          ${data.images_processed} images · ${data.total_objects} objects detected
+        </div>
+        <div class="detection-list">
+          ${Object.entries(data.counts||{}).map(([l,c])=>`
+            <div class="det-badge cond-working">${l} × ${c}</div>`).join('')}
+        </div>
+        <div class="total-box">
+          <div class="total-label">BATCH TOTAL VALUE</div>
+          <div class="total-value">${data.valuation?.total_inr||'₹0'}</div>
+        </div>
+        <div style="margin-top:1rem;padding:0.75rem;background:rgba(57,255,20,0.05);border:1px solid rgba(57,255,20,0.15);border-radius:6px;">
+          <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--accent3);">
+            🌱 ${data.sustainability?.co2_message||''}
+          </div>
+        </div>
+      </div>
+      <div class="card" style="overflow-y:auto;max-height:400px;">
+        <div class="card-label">Per-Image Results</div>
+        ${(data.annotated_images||[]).map(img=>`
+          <div style="margin-bottom:1rem;">
+            <div style="font-size:0.7rem;color:var(--muted);font-family:var(--font-mono);margin-bottom:0.3rem;">${img.filename}</div>
+            <img src="data:image/jpeg;base64,${img.annotated}" style="width:100%;border-radius:6px;">
+            <div class="detection-list" style="margin-top:0.4rem;">
+              ${Object.entries(img.counts||{}).map(([l,c])=>
+                `<div class="det-badge cond-working">${l}×${c}</div>`).join('')}
+            </div>
+          </div>`).join('')}
+      </div>`;
+
+  } catch(err) {
+    document.getElementById('batchLoader').style.display = 'none';
+    alert('Batch failed: ' + err.message);
+  }
+}
+
+// ── WEBCAM ─────────────────────────────────────────────────────────────────
+
+let webcamStream = null;
+
+async function startWebcam() {
+  try {
+    webcamStream = await navigator.mediaDevices.getUserMedia({video:{width:640,height:480}});
+    document.getElementById('webcam-video').srcObject = webcamStream;
+    document.getElementById('startCamBtn').style.display = 'none';
+    document.getElementById('capBtn').style.display = 'inline-flex';
+    document.getElementById('stopCamBtn').style.display = 'inline-flex';
+  } catch(e) {
+    alert('Camera access denied: ' + e.message);
+  }
+}
+
+function stopWebcam() {
+  if (webcamStream) {
+    webcamStream.getTracks().forEach(t => t.stop());
+    webcamStream = null;
+  }
+  document.getElementById('webcam-video').srcObject = null;
+  document.getElementById('startCamBtn').style.display = 'inline-flex';
+  document.getElementById('capBtn').style.display = 'none';
+  document.getElementById('stopCamBtn').style.display = 'none';
+}
+
+async function captureWebcam() {
+  const video  = document.getElementById('webcam-video');
+  const canvas = document.getElementById('webcam-canvas');
+  canvas.width  = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+
+  canvas.toBlob(async blob => {
+    const fd = new FormData();
+    fd.append('file', blob, 'webcam_capture.jpg');
+
+    document.getElementById('webcamResult').style.display = 'none';
+    const capBtn = document.getElementById('capBtn');
+    capBtn.textContent = '⏳ ANALYZING...';
+    capBtn.disabled = true;
+
+    try {
+      const resp = await fetch('/predict', {method:'POST', headers: apiHeaders(), body:fd});
+      const data = await resp.json();
+
+      document.getElementById('webcamAnnotated').src =
+        'data:image/jpeg;base64,' + (data.annotated_image || '');
+
+      const counts = data.counts || {};
+      document.getElementById('webcamSummary').innerHTML = `
+        <div class="detection-list">
+          ${Object.entries(counts).map(([l,c])=>
+            `<div class="det-badge cond-working">${l} × ${c}</div>`).join('')}
+        </div>
+        <div class="total-box" style="margin-top:1rem;">
+          <div class="total-label">ESTIMATED VALUE</div>
+          <div class="total-value">${data.valuation?.total_inr||'₹0'}</div>
+        </div>
+        <div style="margin-top:0.75rem;font-size:0.78rem;color:var(--accent3);font-family:var(--font-mono);">
+          🌱 ${data.sustainability?.co2_message||''}
+        </div>`;
+
+      document.getElementById('webcamResult').style.display = 'block';
+    } catch(e) {
+      alert('Analysis failed: ' + e.message);
+    } finally {
+      capBtn.textContent = '⚡ CAPTURE & ANALYZE';
+      capBtn.disabled = false;
+    }
+  }, 'image/jpeg', 0.92);
+}
+
+// ── RECYCLING CENTERS ──────────────────────────────────────────────────────
+
+async function findCenters() {
+  const city = document.getElementById('cityInput').value.trim();
+  if (!city) return;
+
+  document.getElementById('centersLoader').style.display = 'block';
+  document.getElementById('centersList').innerHTML = '';
+
+  try {
+    const resp = await fetch('/recycling-centers?city=' + encodeURIComponent(city), { headers: apiHeaders() });
+    const data = await resp.json();
+
+    document.getElementById('centersLoader').style.display = 'none';
+
+    if (!data.centers?.length) {
+      document.getElementById('centersList').innerHTML =
+        '<div style="color:var(--muted);font-family:var(--font-mono);font-size:0.8rem;">No centers found. Try a different city.</div>';
+      return;
+    }
+
+    document.getElementById('centersList').innerHTML =
+      data.centers.map(c => `
+        <div class="center-card">
+          <div>
+            <div class="center-name">${c.name}</div>
+            <div class="center-addr">${c.address}</div>
+            ${c.phone ? `<div style="font-size:0.72rem;color:var(--accent);font-family:var(--font-mono);margin-top:0.25rem;">📞 ${c.phone}</div>` : ''}
+            ${c.rating ? `<div style="font-size:0.72rem;color:var(--gold);margin-top:0.25rem;">★ ${c.rating}</div>` : ''}
+          </div>
+          ${c.maps_url ? `<a href="${c.maps_url}" target="_blank" class="btn btn-secondary" style="flex-shrink:0;text-decoration:none;font-size:0.65rem;">
+            🗺 MAP
+          </a>` : ''}
+        </div>`).join('');
+
+  } catch(e) {
+    document.getElementById('centersLoader').style.display = 'none';
+    alert('Failed to fetch centers: ' + e.message);
+  }
+}
+</script>
+<!-- ══════════════════════════════════════════════════════════════════
+     ARIA — FLOATING CHATBOT BUBBLE
+     Position: bottom-right corner, slides up on click
+     ══════════════════════════════════════════════════════════════════ -->
+
+<style>
+/* ── ARIA CHAT BUBBLE ──────────────────────────────────────────────────────── */
+#aria-fab {
+  position:fixed; bottom:2rem; right:2rem; z-index:9999;
+  width:60px; height:60px; border-radius:50%;
+  background: linear-gradient(135deg, var(--accent), #0088aa);
+  border:none; cursor:pointer;
+  box-shadow: 0 0 0 0 rgba(0,210,255,0.4);
+  animation: aria-pulse 3s ease-in-out infinite;
+  font-size:1.5rem;
+  display:flex; align-items:center; justify-content:center;
+  transition: transform 0.2s;
+}
+#aria-fab:hover { transform: scale(1.08); }
+@keyframes aria-pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(0,210,255,0.4); }
+  50%      { box-shadow: 0 0 0 12px rgba(0,210,255,0); }
+}
+
+#aria-panel {
+  position:fixed; bottom:5.5rem; right:2rem; z-index:9998;
+  width:min(420px, calc(100vw - 2rem));
+  background: var(--surface);
+  border:1px solid rgba(0,210,255,0.25);
+  border-radius:16px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 40px rgba(0,210,255,0.08);
+  display:flex; flex-direction:column;
+  transform: translateY(20px) scale(0.97);
+  opacity:0; pointer-events:none;
+  transition: all 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  max-height: min(600px, calc(100vh - 8rem));
+}
+#aria-panel.open {
+  transform: translateY(0) scale(1);
+  opacity:1; pointer-events:all;
+}
+
+/* Header */
+#aria-header {
+  padding:1rem 1.2rem 0.85rem;
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:0.75rem;
+  border-radius:16px 16px 0 0;
+  background: linear-gradient(135deg, rgba(0,210,255,0.06), transparent);
+  flex-shrink:0;
+}
+.aria-avatar {
+  width:36px; height:36px; border-radius:50%;
+  background: linear-gradient(135deg, var(--accent), #0088aa);
+  display:flex; align-items:center; justify-content:center;
+  font-size:1rem; flex-shrink:0;
+}
+.aria-title { flex:1; }
+.aria-name {
+  font-family:var(--font-mono); font-size:0.8rem;
+  font-weight:700; color:var(--accent); letter-spacing:0.08em;
+}
+.aria-sub {
+  font-size:0.65rem; color:var(--muted);
+  font-family:var(--font-mono); letter-spacing:0.05em;
+}
+.aria-status {
+  display:flex; align-items:center; gap:0.3rem;
+  font-size:0.65rem; color:var(--accent3);
+  font-family:var(--font-mono);
+}
+.aria-dot {
+  width:6px; height:6px; border-radius:50%;
+  background:var(--accent3); box-shadow:0 0 6px var(--accent3);
+  animation:blink 2s ease-in-out infinite;
+}
+
+/* Lang selector */
+#aria-lang-bar {
+  padding:0.5rem 1rem;
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:0.5rem;
+  flex-shrink:0;
+}
+.aria-lang-label { font-size:0.65rem; color:var(--muted); font-family:var(--font-mono); white-space:nowrap; }
+#aria-lang-select {
+  font-size:0.7rem; font-family:var(--font-mono);
+  background:var(--surface2); border:1px solid var(--border);
+  color:var(--text); border-radius:4px; padding:0.2rem 0.4rem;
+  outline:none; cursor:pointer; flex:1;
+}
+#aria-lang-select:focus { border-color:var(--accent); }
+
+/* Messages */
+#aria-messages {
+  flex:1; overflow-y:auto; padding:1rem;
+  display:flex; flex-direction:column; gap:0.75rem;
+  scroll-behavior:smooth;
+  min-height:200px;
+}
+#aria-messages::-webkit-scrollbar { width:4px; }
+#aria-messages::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+.aria-msg {
+  display:flex; gap:0.5rem; align-items:flex-start;
+  animation: fadeUp 0.3s ease forwards;
+}
+.aria-msg.user { flex-direction:row-reverse; }
+
+.aria-bubble {
+  max-width:85%; padding:0.65rem 0.9rem;
+  border-radius:12px; font-size:0.82rem; line-height:1.55;
+}
+.aria-bubble.assistant {
+  background: var(--surface2);
+  border:1px solid var(--border);
+  color:var(--text); border-radius:4px 12px 12px 12px;
+}
+.aria-bubble.user {
+  background: linear-gradient(135deg, rgba(0,210,255,0.15), rgba(0,136,170,0.15));
+  border:1px solid rgba(0,210,255,0.2);
+  color:var(--text); border-radius:12px 4px 12px 12px;
+}
+.aria-bubble.typing {
+  display:flex; align-items:center; gap:0.3rem;
+  padding:0.65rem 1rem;
+}
+.aria-bubble.typing span {
+  width:6px; height:6px; border-radius:50%;
+  background:var(--accent); opacity:0.4;
+  animation:aria-bounce 1.2s ease-in-out infinite;
+}
+.aria-bubble.typing span:nth-child(2) { animation-delay:0.2s; }
+.aria-bubble.typing span:nth-child(3) { animation-delay:0.4s; }
+@keyframes aria-bounce {
+  0%,100%{ transform:translateY(0); opacity:0.4; }
+  50%{ transform:translateY(-4px); opacity:1; }
+}
+
+.aria-mini-avatar {
+  width:24px; height:24px; border-radius:50%; flex-shrink:0;
+  background: linear-gradient(135deg, var(--accent), #0088aa);
+  display:flex; align-items:center; justify-content:center;
+  font-size:0.65rem; margin-top:2px;
+}
+
+/* Suggestions */
+#aria-suggestions {
+  padding:0 1rem 0.5rem;
+  display:flex; flex-wrap:wrap; gap:0.4rem;
+  flex-shrink:0;
+}
+.aria-chip {
+  padding:0.3rem 0.65rem;
+  background:rgba(0,210,255,0.06);
+  border:1px solid rgba(0,210,255,0.2);
+  border-radius:20px; font-size:0.68rem;
+  color:var(--accent); cursor:pointer;
+  font-family:var(--font-mono);
+  transition:all 0.15s; white-space:nowrap;
+}
+.aria-chip:hover {
+  background:rgba(0,210,255,0.15);
+  border-color:var(--accent);
+}
+
+/* Context toggle */
+#aria-ctx-bar {
+  padding:0.4rem 1rem;
+  border-top:1px solid var(--border);
+  display:none; align-items:center; gap:0.5rem;
+  flex-shrink:0;
+}
+#aria-ctx-bar.visible { display:flex; }
+.aria-ctx-pill {
+  font-size:0.65rem; color:var(--accent3);
+  font-family:var(--font-mono);
+  background:rgba(57,255,20,0.08);
+  border:1px solid rgba(57,255,20,0.2);
+  border-radius:20px; padding:0.2rem 0.6rem;
+  display:flex; align-items:center; gap:0.3rem; cursor:pointer;
+}
+.aria-ctx-pill:hover { background:rgba(57,255,20,0.15); }
+
+/* Input row */
+#aria-input-row {
+  padding:0.75rem 1rem;
+  border-top:1px solid var(--border);
+  display:flex; gap:0.5rem; align-items:flex-end;
+  flex-shrink:0;
+}
+#aria-input {
+  flex:1; background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px; padding:0.6rem 0.8rem;
+  color:var(--text); font-family:var(--font-body);
+  font-size:0.82rem; outline:none; resize:none;
+  max-height:100px; min-height:36px;
+  transition:border-color 0.2s;
+}
+#aria-input:focus { border-color:var(--accent); }
+#aria-input::placeholder { color:var(--muted); }
+#aria-send {
+  width:36px; height:36px; border-radius:8px;
+  background:var(--accent); border:none; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-size:0.9rem; flex-shrink:0;
+  transition:all 0.15s;
+}
+#aria-send:hover { box-shadow:0 0 12px rgba(0,210,255,0.4); }
+#aria-send:disabled { opacity:0.4; cursor:not-allowed; }
+
+/* Close btn */
+#aria-close {
+  background:none; border:none; color:var(--muted);
+  font-size:1rem; cursor:pointer; padding:0.2rem;
+  transition:color 0.15s;
+}
+#aria-close:hover { color:var(--text); }
+
+/* Scan context badge */
+.scan-used-badge {
+  font-size:0.65rem; color:var(--accent3);
+  font-family:var(--font-mono);
+  background:rgba(57,255,20,0.06);
+  border-left:2px solid var(--accent3);
+  padding:0.2rem 0.5rem;
+  border-radius:0 4px 4px 0;
+  margin-top:0.35rem;
+  display:block;
+}
+</style>
+
+<!-- ARIA Floating Action Button -->
+<button id="aria-fab" onclick="ariaToggle()" title="Ask ARIA — E-Waste AI Assistant">
+  ♻️
+</button>
+
+<!-- ARIA Chat Panel -->
+<div id="aria-panel">
+
+  <!-- Header -->
+  <div id="aria-header">
+    <div class="aria-avatar">🤖</div>
+    <div class="aria-title">
+      <div class="aria-name">ARIA</div>
+      <div class="aria-sub">Autonomous Recycling Intelligence · RAG + LLaMA-3.3</div>
+    </div>
+    <div class="aria-status"><div class="aria-dot"></div>ONLINE</div>
+    <button id="aria-close" onclick="ariaToggle()">✕</button>
+  </div>
+
+  <!-- Language selector -->
+  <div id="aria-lang-bar">
+    <span class="aria-lang-label">🌐 LANG:</span>
+    <select id="aria-lang-select">
+      <option value="en">English</option>
+      <option value="hi">हिन्दी (Hindi)</option>
+      <option value="ta">தமிழ் (Tamil)</option>
+      <option value="bn">বাংলা (Bengali)</option>
+      <option value="mr">मराठी (Marathi)</option>
+    </select>
+  </div>
+
+  <!-- Scan context indicator -->
+  <div id="aria-ctx-bar">
+    <div class="aria-ctx-pill" onclick="ariaClearContext()" title="Click to clear scan context">
+      🔬 Scan context active · click to clear
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div id="aria-messages">
+    <!-- Populated by JS -->
+  </div>
+
+  <!-- Quick suggestions -->
+  <div id="aria-suggestions">
+    <button class="aria-chip" onclick="ariaAsk('How do I safely dispose a lithium battery?')">🔋 Battery disposal</button>
+    <button class="aria-chip" onclick="ariaAsk('What metals are in a mobile phone?')">📱 Phone metals</button>
+    <button class="aria-chip" onclick="ariaAsk('What are India\'s e-waste regulations?')">⚖️ India laws</button>
+    <button class="aria-chip" onclick="ariaAsk('Which e-waste category has the most gold?')">🥇 Most gold</button>
+    <button class="aria-chip" onclick="ariaAsk('How much CO₂ does recycling a TV save?')">🌱 CO₂ savings</button>
+  </div>
+
+  <!-- Input -->
+  <div id="aria-input-row">
+    <textarea id="aria-input" rows="1" placeholder="Ask ARIA anything about e-waste..."
+              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();ariaSend()}"
+              oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,100)+'px'">
+    </textarea>
+    <button id="aria-send" onclick="ariaSend()">➤</button>
+  </div>
+
+</div><!-- /aria-panel -->
+
+<script>
+// ── ARIA CHATBOT STATE ──────────────────────────────────────────────────────
+let ariaOpen       = false;
+let ariaHistory    = [];          // [{role, content}]
+let ariaScanCtx    = null;        // stores last /predict result for context
+let ariaTyping     = false;
+let ariaGreeted    = false;
+
+// ── OPEN / CLOSE ────────────────────────────────────────────────────────────
+function ariaToggle() {
+  ariaOpen = !ariaOpen;
+  document.getElementById('aria-panel').classList.toggle('open', ariaOpen);
+  if (ariaOpen && !ariaGreeted) {
+    ariaGreeted = true;
+    setTimeout(() => ariaAddMessage('assistant',
+      "♻️ Hey! I'm **ARIA** — your AI guide to the hidden value inside e-waste. " +
+      "Ask me anything: metal values, safe disposal, Indian recycling laws, CO₂ savings, " +
+      "or just what to do with that pile of old phones in your drawer. What's on your mind? 🌍"
+    ), 300);
+  }
+  if (ariaOpen) document.getElementById('aria-input').focus();
+}
+
+// ── INJECT SCAN CONTEXT (called from renderResults) ─────────────────────────
+function ariaSetScanContext(scanData) {
+  ariaScanCtx = scanData;
+  document.getElementById('aria-ctx-bar').classList.add('visible');
+  // Auto-suggest contextual question
+  const items = Object.keys(scanData.counts || {}).join(', ');
+  if (items && ariaOpen) {
+    ariaAddMessage('assistant',
+      `🔬 I can see your scan detected: **${items}**. Want me to explain how to safely dispose them, or what their metal content is worth?`
+    );
+  }
+}
+
+function ariaClearContext() {
+  ariaScanCtx = null;
+  document.getElementById('aria-ctx-bar').classList.remove('visible');
+}
+
+// ── SEND MESSAGE ────────────────────────────────────────────────────────────
+async function ariaSend() {
+  const input = document.getElementById('aria-input');
+  const q = input.value.trim();
+  if (!q || ariaTyping) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  ariaAsk(q);
+}
+
+async function ariaAsk(question) {
+  if (!question || ariaTyping) return;
+
+  // Ensure panel open
+  if (!ariaOpen) ariaToggle();
+
+  // Hide suggestions after first use
+  document.getElementById('aria-suggestions').style.display = 'none';
+
+  // Show user message
+  ariaAddMessage('user', question);
+
+  // Add to history
+  ariaHistory.push({ role: 'user', content: question });
+
+  // Show typing indicator
+  const typingId = ariaShowTyping();
+  ariaTyping = true;
+  document.getElementById('aria-send').disabled = true;
+
+  try {
+    const lang = document.getElementById('aria-lang-select').value;
+
+    const resp = await fetch('/ask', {
+      method: 'POST',
+      headers: { ...apiHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        question,
+        history:      ariaHistory.slice(-6),   // last 3 turns
+        scan_context: ariaScanCtx,
+        lang
+      })
+    });
+
+    ariaRemoveTyping(typingId);
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      ariaAddMessage('assistant', `⚠️ Error: ${err.detail || resp.statusText}. Please try again.`);
+      return;
+    }
+
+    const data = await resp.json();
+    ariaHistory.push({ role: 'assistant', content: data.answer });
+
+    // Format and display
+    let display = data.answer;
+    if (data.fallback) {
+      display += '\n\n_Source: knowledge base_';
+    }
+    ariaAddMessage('assistant', display, data.lang !== 'en' ? `Responded in ${data.lang_name}` : null);
+
+  } catch (e) {
+    ariaRemoveTyping(typingId);
+    ariaAddMessage('assistant',
+      '⚠️ Could not reach ARIA. Check your connection and that the backend is running.'
+    );
+  } finally {
+    ariaTyping = false;
+    document.getElementById('aria-send').disabled = false;
+    document.getElementById('aria-input').focus();
+  }
+}
+
+// ── MESSAGE RENDERING ────────────────────────────────────────────────────────
+function ariaAddMessage(role, text, badge) {
+  const msgs = document.getElementById('aria-messages');
+
+  const wrap = document.createElement('div');
+  wrap.className = `aria-msg ${role}`;
+
+  const avatar = document.createElement('div');
+  avatar.className = 'aria-mini-avatar';
+  avatar.textContent = role === 'assistant' ? '🤖' : '👤';
+
+  const bubble = document.createElement('div');
+  bubble.className = `aria-bubble ${role}`;
+  bubble.innerHTML = ariaFormat(text);
+
+  if (badge) {
+    const b = document.createElement('span');
+    b.className = 'scan-used-badge';
+    b.textContent = badge;
+    bubble.appendChild(b);
+  }
+
+  if (role === 'assistant') {
+    wrap.appendChild(avatar);
+    wrap.appendChild(bubble);
+  } else {
+    wrap.appendChild(bubble);
+    wrap.appendChild(avatar);
+  }
+
+  msgs.appendChild(wrap);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function ariaShowTyping() {
+  const id = 'typing-' + Date.now();
+  const msgs = document.getElementById('aria-messages');
+  const wrap = document.createElement('div');
+  wrap.className = 'aria-msg assistant';
+  wrap.id = id;
+  wrap.innerHTML = `
+    <div class="aria-mini-avatar">🤖</div>
+    <div class="aria-bubble assistant typing">
+      <span></span><span></span><span></span>
+    </div>`;
+  msgs.appendChild(wrap);
+  msgs.scrollTop = msgs.scrollHeight;
+  return id;
+}
+
+function ariaRemoveTyping(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+// ── MARKDOWN-LITE FORMATTER ──────────────────────────────────────────────────
+// Handles **bold**, *italic*, bullet lists, line breaks — no library needed
+function ariaFormat(text) {
+  return text
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')  // XSS safe
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/_(.+?)_/g, '<em>$1</em>')
+    .replace(/^• (.+)$/gm, '<span style="display:block;padding-left:0.75rem;position:relative;"><span style="position:absolute;left:0;color:var(--accent)">•</span>$1</span>')
+    .replace(/^\d+\. (.+)$/gm, '<span style="display:block;padding-left:1rem;">$&</span>')
+    .replace(/\n{2,}/g, '<br><br>')
+    .replace(/\n/g, '<br>');
+}
+</script>
+
+<!-- Hook into renderResults to auto-inject scan context into ARIA -->
+<script>
+const _origRenderResults = renderResults;
+renderResults = function(d) {
+  _origRenderResults(d);
+  // Give ARIA the scan context so it can answer questions about the specific items
+  if (d && d.counts && Object.keys(d.counts).length > 0) {
+    ariaSetScanContext(d);
+  }
+};
+</script>
+
+</body>
+</html>

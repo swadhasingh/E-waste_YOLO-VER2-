@@ -1,0 +1,39 @@
+# E-Waste Urban Miner v3.2 — Requirements
+
+# ── Web Framework ─────────────────────────────────────────────────
+fastapi==0.115.0
+uvicorn[standard]==0.30.0
+python-multipart==0.0.9
+
+# ── Security ──────────────────────────────────────────────────────
+slowapi==0.1.9
+python-dotenv==1.0.1
+
+# ── AI / ML ───────────────────────────────────────────────────────
+ultralytics==8.2.0
+torch==2.3.0
+torchvision==0.18.0
+
+# ── Image Processing ──────────────────────────────────────────────
+opencv-python-headless
+Pillow==10.3.0
+
+# ── LLM ───────────────────────────────────────────────────────────
+langchain-groq==0.1.6
+langchain-community==0.2.5
+langchain-core
+
+# ── RAG / Vector DB ───────────────────────────────────────────────
+chromadb==0.4.24
+sentence-transformers==2.7.0
+transformers==4.40.2
+
+# ── HTTP Client ───────────────────────────────────────────────────
+httpx==0.27.0
+
+# ── ETL Pipeline ──────────────────────────────────────────────────
+duckduckgo-search==6.2.3
+requests==2.32.3
+
+# ── Utilities ─────────────────────────────────────────────────────
+numpy==1.26.4

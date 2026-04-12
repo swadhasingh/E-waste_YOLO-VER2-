@@ -205,3 +205,46 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# ── Secret & Config ───────────────────────────────────────────────
+.env
+
+# ── Model Weights (too large for GitHub) ──────────────────────────
+yolov8x.pt
+yolo26n.pt
+groundingdino/
+weights/
+
+# ── Scraped Data (191MB zip — too large) ──────────────────────────
+ewaste_scraped/
+ewaste_scraped.zip
+ewaste_annotated/
+
+# ── Submission Zip ────────────────────────────────────────────────
+E-Waste_Urban_Miner_Submission.zip
+
+# ── Runtime Directories (auto-created by app) ─────────────────────
+logs/
+rag_db/
+data/
+static/
+
+# ── Python Cache ──────────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# ── Mac System Files ──────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# ── VS Code ───────────────────────────────────────────────────────
+.vscode/
+
+# ── Virtual Environment ───────────────────────────────────────────
+venv/
+env/
+.venv/
