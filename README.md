@@ -3,6 +3,7 @@
 > **AI-powered e-waste detection · condition grading · user-declared size valuation · live copper pricing · CO₂ calculator · recycling locator · RAG chatbot · 7-layer security**
 
 ---
+Landing Page Link: https://xsasha200318x-ewaste-urban-miner.hf.space/ 
 
 ## 🧠 What It Does
 
